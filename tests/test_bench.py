@@ -239,3 +239,31 @@ def test_local_base_url_needs_no_api_key():
     llm = create_llm(cfg)
     assert str(llm.openai_api_base).startswith("http://localhost:11434")
     assert "OPENAI_API_KEY" in Config(github_token="t").validate()[0]
+
+
+def test_number_lines():
+    from codeagent.agents.base import number_lines
+
+    assert number_lines("a\nb") == "1 | a\n2 | b"
+    ten = number_lines("\n".join("x" * 10))
+    assert ten.splitlines()[0] == " 1 | x" and ten.splitlines()[-1] == "10 | x"
+
+
+def test_agent_sees_numbered_file(monkeypatch):
+    from codeagent.agents import base
+    from codeagent.config import Config
+
+    seen = []
+
+    class FakeLLM:
+        def invoke(self, messages):
+            seen.append(messages[1].content)
+
+            class R:
+                content = "[]"
+            return R()
+
+    monkeypatch.setattr(base, "create_llm", lambda config: FakeLLM())
+    base.run_agent(Config(), "p", "diff", {"a.py": "import os\nprint(1)"}, "logic")
+    assert "1 | import os\n2 | print(1)" in seen[0]
+    assert "line number" in seen[0]
