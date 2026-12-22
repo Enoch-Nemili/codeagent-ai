@@ -30,6 +30,7 @@ dependencies = [
     "click>=8.1.0",
     "rich>=13.7.0",
     "python-dotenv>=1.0.0",
+    "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]
@@ -60,6 +61,8 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "SIM"]
 "codeagent/agents/logic_agent.py" = ["E501"]
 "codeagent/agents/style_agent.py" = ["E501"]
 "codeagent/agents/security_agent.py" = ["E501"]
+"codeagent/bench.py" = ["E501"]
+"tests/test_bench.py" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

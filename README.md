@@ -67,7 +67,7 @@ CodeAgent uses a **fan-out/fan-in multi-agent architecture** powered by [LangGra
 ### Prerequisites
 
 - Python 3.11+
-- An OpenAI API key (GPT-4o-mini recommended for cost efficiency)
+- An OpenAI API key (GPT-4o-mini recommended for cost efficiency), **or** a free local model: run [Ollama](https://ollama.com) and set `LLM_BASE_URL=http://localhost:11434/v1` and `LLM_MODEL=qwen2.5:7b`. Any OpenAI-compatible server works
 - A GitHub fine-grained personal access token with *Pull requests: Read and write* on the repos you review
 
 ### Installation
@@ -124,6 +124,23 @@ Review identified 7 total findings across logic, style, and security.
 │ 💡 Suggestion │     2 │
 └──────────────┴───────┘
 ```
+
+## Benchmark: does it find real bugs?
+
+A review tool is only useful if it catches bugs without burying them in false alarms, so CodeAgent ships with a benchmark instead of a claim.
+
+- **26 small files** in [`bench/cases.yaml`](bench/cases.yaml): 10 with a seeded security bug (SQL injection, path traversal, unsafe `pickle`/`yaml`, command injection, XSS, MD5 passwords, missing authorization, TLS verification off, a hardcoded token), 10 with a seeded logic bug (off-by-one, `None` dereference, mutable default, boundary check, integer division, resource leak, operator precedence, unlocked counter, mutating a dict while iterating, wrong sort order), and **6 clean files** written to tempt false alarms (parameterized SQL, `subprocess` with a list, `yaml.safe_load`, a locked counter, a secret read from the environment).
+- Each bug is labelled by a code snippet, not a line number, and the code has no hint comments, so the model sees ordinary code.
+- A finding **catches** a bug when its category is the right kind (logic or security) and it points within 3 lines. "Any line" recall drops the line requirement, separating *missed it* from *found it, wrong line*.
+- **Specialists vs generalist:** the same model reviews every file twice, once with the production logic and security agents and once with a single combined prompt. That tests this project's core design choice directly.
+- It also counts findings the pipeline **silently drops** because the model used a category outside the schema.
+
+```bash
+ollama pull qwen2.5:7b
+LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen2.5:7b LLM_TEMPERATURE=0 codeagent bench
+```
+
+Results, with every finding, are saved to `bench/results.json` and summarized in [`bench/RESULTS.md`](bench/RESULTS.md).
 
 ## Development
 

@@ -141,6 +141,62 @@ def _display_report(report, verbose: bool) -> None:
 
 
 @main.command()
+@click.option(
+    "--cases",
+    "cases_path",
+    default="bench/cases.yaml",
+    show_default=True,
+    type=click.Path(exists=True),
+)
+@click.option(
+    "--mode",
+    type=click.Choice(["both", "specialists", "generalist"]),
+    default="both",
+    show_default=True,
+)
+@click.option(
+    "--out", default="bench/results.json", show_default=True, help="Where to save every finding."
+)
+@click.option("--markdown", "md_path", default="bench/RESULTS.md", show_default=True)
+def bench(cases_path: str, mode: str, out: str, md_path: str) -> None:
+    """Score the agents on seeded bugs; compare specialists with one generalist prompt."""
+    from pathlib import Path
+
+    from codeagent.bench import load_cases, markdown, production_reviewers, run_mode, save
+
+    config = Config.from_env()
+    if not config.openai_api_key and not config.llm_base_url:
+        console.print("[red]✗[/red] Set LLM_BASE_URL (e.g. Ollama) or OPENAI_API_KEY first.")
+        sys.exit(1)
+    cases = load_cases(cases_path)
+    reviewers = production_reviewers(config)
+    modes = ["specialists", "generalist"] if mode == "both" else [mode]
+    runs = {}
+    for m in modes:
+        console.print(f"[bold]{m}[/bold] · model {config.llm_model} · {len(cases)} cases")
+
+        def show(i: int, r, n: int = len(cases)) -> None:
+            if r.caught:
+                mark = "[green]caught[/green]"
+            else:
+                mark = "[red]missed[/red]" if r.kind != "clean" else "clean"
+            fa = f" · {r.false_alarms} false alarm(s)" if r.false_alarms else ""
+            console.print(f"  [{i:>2}/{n}] {mark:<22} {r.id}{fa}")
+
+        results, summary = run_mode(cases, reviewers[m], progress=show)
+        runs[m] = (results, summary)
+        console.print(
+            f"  recall {summary['recall']:.0%} · precision {summary['precision'] or 0:.0%} · "
+            f"clean files flagged {summary['clean_files_flagged']}/{summary['clean_files']}\n"
+        )
+    save(out, config.llm_model, runs)
+    md = markdown(config.llm_model, {m: s for m, (_, s) in runs.items()})
+    Path(md_path).write_text(md + "\n", encoding="utf-8")
+    console.print(md)
+    console.print(f"\nSaved {out} and {md_path}")
+
+
+@main.command()
 def check_config() -> None:
     """Verify that all required configuration is set."""
     config = Config.from_env()

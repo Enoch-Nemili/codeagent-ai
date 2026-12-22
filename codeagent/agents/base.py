@@ -15,10 +15,14 @@ from codeagent.models.findings import Finding
 
 def create_llm(config: Config) -> ChatOpenAI:
     """Create a configured LLM instance."""
+    # A local OpenAI-compatible server (Ollama, vLLM) ignores the key, but the client requires one.
+    key = config.openai_api_key or ("local" if config.llm_base_url else "")
     return ChatOpenAI(
         model=config.llm_model,
         temperature=config.llm_temperature,
-        api_key=SecretStr(config.openai_api_key),  # SecretStr keeps the key out of reprs and logs
+        api_key=SecretStr(key),  # SecretStr keeps the key out of reprs and logs
+        base_url=config.llm_base_url or None,
+        timeout=300,
     )
 
 
@@ -28,6 +32,7 @@ def run_agent(
     diff: str,
     file_contents: dict[str, str],
     agent_name: str,
+    stats: dict[str, Any] | None = None,
 ) -> list[Finding]:
     """Run a specialist agent and return its findings.
 
@@ -37,6 +42,7 @@ def run_agent(
         diff: The PR diff to review
         file_contents: Full file contents for context
         agent_name: Name of the agent ('logic', 'style', or 'security')
+        stats: Optional dict that receives counts of what was parsed, rejected and filtered
 
     Returns:
         List of validated findings, capped at max_findings_per_agent
@@ -59,20 +65,31 @@ def run_agent(
     response = llm.invoke(messages)
 
     # Parse the structured output
-    findings = _parse_findings(response.content, agent_name)
+    findings = _parse_findings(response.content, agent_name, stats)
 
     # Cap findings and filter low-confidence ones
-    findings = [f for f in findings if f.confidence >= 0.5]
-    return findings[: config.max_findings_per_agent]
+    confident = [f for f in findings if f.confidence >= 0.5]
+    kept = confident[: config.max_findings_per_agent]
+    if stats is not None:
+        stats["low_confidence"] = stats.get("low_confidence", 0) + len(findings) - len(confident)
+        stats["over_cap"] = stats.get("over_cap", 0) + len(confident) - len(kept)
+    return kept
 
 
-def _parse_findings(response_text: Any, agent_name: str) -> list[Finding]:
+def _parse_findings(
+    response_text: Any, agent_name: str, stats: dict[str, Any] | None = None
+) -> list[Finding]:
     """Parse LLM response into validated Finding objects.
 
     Expects the LLM to return a JSON array of finding objects.
-    Gracefully handles malformed output.
+    Gracefully handles malformed output. When ``stats`` is given, it records how many
+    items were unparseable or failed validation, and which categories were rejected,
+    so silent drops can be measured.
     """
+    if stats is None:
+        stats = {}
     if not isinstance(response_text, str):
+        stats["unparseable"] = stats.get("unparseable", 0) + 1
         return []
 
     # Try to extract JSON from the response
@@ -98,8 +115,10 @@ def _parse_findings(response_text: Any, agent_name: str) -> list[Finding]:
             try:
                 data = json.loads(text[bracket_start : bracket_end + 1])
             except json.JSONDecodeError:
+                stats["unparseable"] = stats.get("unparseable", 0) + 1
                 return []
         else:
+            stats["unparseable"] = stats.get("unparseable", 0) + 1
             return []
 
     if not isinstance(data, list):
@@ -114,7 +133,10 @@ def _parse_findings(response_text: Any, agent_name: str) -> list[Finding]:
         try:
             findings.append(Finding.model_validate(item))
         except ValidationError:
-            # Skip malformed findings
+            # Skip malformed findings, but record them so the drop is measurable
+            stats["invalid"] = stats.get("invalid", 0) + 1
+            rejected = stats.setdefault("rejected_categories", [])
+            rejected.append(str(item.get("category")))
             continue
 
     return findings
