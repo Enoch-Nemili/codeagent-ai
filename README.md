@@ -142,6 +142,23 @@ LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen2.5:7b LLM_TEMPERATURE=0 co
 
 Results, with every finding, are saved to `bench/results.json` and summarized in [`bench/RESULTS.md`](bench/RESULTS.md).
 
+### Results: three runs, two fixes
+
+`qwen2.5:7b` on Ollama, temperature 0, 20 seeded bugs and 6 clean files. Each run's full output is in [`bench/runs/`](bench/runs/).
+
+| Run | What changed | Specialists: caught / precision | Generalist: caught / precision | Findings dropped |
+|---|---|---|---|---|
+| [1](bench/runs/1-baseline.md) | Baseline | 10/20 (50%) / 67% | 8/20 (40%) / 62% | 2 per mode |
+| [2](bench/runs/2-category-fix.md) | Added missing categories; unknown ones kept, not dropped | 11/20 (55%) / 79% | 8/20 (40%) / 67% | 0 |
+| [3](bench/runs/3-numbered-lines.md) | Agents see the file with line numbers | **15/20 (75%)** / 65% | 12/20 (60%) / **92%** | 0 |
+
+What the benchmark found:
+
+- **CodeAgent was throwing away correct findings.** The prompts asked agents to look for command injection, weak crypto, authorization gaps and resource leaks, but the result schema had no category for them, so validation deleted the right answers. Fixed in [#10](https://github.com/Enoch-Nemili/codeagent-ai/pull/10), with a test that every category a prompt offers exists in the schema.
+- **Models can't count lines.** Some bugs were found but reported at the wrong line (a hardcoded token at line 12 instead of 4). Showing the file with line numbers ([#12](https://github.com/Enoch-Nemili/codeagent-ai/pull/12)) raised recall by 20 points in both modes, the biggest single gain.
+- **Specialists vs one prompt is a trade-off, not a clear win.** Specialists caught more bugs in all three runs, most clearly logic bugs (70% vs 40% in run 3). The single generalist prompt is far more precise (92% vs 65%: 1 false alarm against 8) and used less model time (70 s vs 123 s in run 3). A real deployment could run specialists and filter their findings, or tune the logic agent's precision.
+- **Caveats.** 20 bugs is a small set, and individual cases flip between runs when prompt wording changes, so gaps of 2–3 bugs are within noise. Missed in every run by both modes: the mutable default argument, the unlocked counter, mutating a dict while iterating, and the missing authorization check.
+
 ## Development
 
 ```bash
