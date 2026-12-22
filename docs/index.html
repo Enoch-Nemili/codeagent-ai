@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeAgent — multi-agent code review, live</title>
+<meta name="description" content="Watch three AI review agents and an orchestrator review a pull request. The merge, de-duplication and ranking run the project's real Python code in your browser.">
+<meta property="og:title" content="CodeAgent — multi-agent AI code review">
+<meta property="og:image" content="https://enoch-nemili.github.io/codeagent-ai/social-preview.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117; --bg2: #010409; --panel: #161b22; --panel2: #1c2230; --line: #30363d; --line2: #3d444d;
+    --text: #e6edf3; --muted: #8d96a0; --dim: #6e7681;
+    --green: #3fb950; --green-bg: rgba(46,160,67,0.15); --red-bg: rgba(248,81,73,0.1);
+    --logic: #58a6ff; --style: #bc8cff; --security: #ff7b72; --orch: #3fb950;
+    --crit: #ff7b72; --warn: #d29922; --sugg: #58a6ff;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 "IBM Plex Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  a { color: var(--logic); text-decoration: none; } a:hover { text-decoration: underline; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  code, .mono { font-family: var(--mono); }
+
+  .topbar { border-bottom: 1px solid var(--line); background: var(--bg2); }
+  .topbar .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--text); }
+  .brand svg { color: var(--green); }
+  .crumbs { color: var(--muted); font-size: 14px; } .crumbs b { color: var(--text); font-weight: 600; }
+  .ghbtn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line2); background: var(--panel); color: var(--text); border-radius: 6px; padding: 5px 12px; font-size: 13px; font-weight: 500; }
+  .ghbtn:hover { background: var(--panel2); text-decoration: none; }
+
+  .hero { padding: 64px 0 34px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; }
+  .hero h1 { font-size: clamp(34px, 5vw, 54px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 16px; }
+  .hero h1 em { font-style: normal; color: var(--green); }
+  .hero p { color: var(--muted); font-size: 17px; margin: 0 0 24px; max-width: 560px; }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 6px; padding: 9px 16px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid var(--line2); background: var(--panel); color: var(--text); }
+  .btn:hover { background: var(--panel2); text-decoration: none; }
+  .btn.go { background: #238636; border-color: rgba(240,246,252,0.1); color: #fff; }
+  .btn.go:hover { background: #2ea043; }
+  .btn:disabled { opacity: 0.55; cursor: wait; }
+  .term { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; font: 13px/1.7 var(--mono); color: #c9d1d9; box-shadow: 0 20px 60px rgba(0,0,0,0.4); min-width: 0; overflow: hidden; }
+  .term .p { color: var(--green); } .term .c { color: var(--dim); }
+  .term .row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Graph */
+  .graph-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 10px 0 30px; }
+  .graph-card svg { width: 100%; height: auto; display: block; }
+  .edge { stroke: var(--line2); stroke-width: 1.5; fill: none; }
+  .edge.flow { stroke-dasharray: 6 8; animation: dash 0.9s linear infinite; }
+  .edge.flow.logic { stroke: var(--logic); } .edge.flow.style { stroke: var(--style); } .edge.flow.security { stroke: var(--security); } .edge.flow.orch { stroke: var(--orch); }
+  @keyframes dash { to { stroke-dashoffset: -14; } }
+  .gnode rect { fill: var(--panel2); stroke: var(--line2); stroke-width: 1.2; transition: all .3s; }
+  .gnode text { fill: var(--text); font: 600 13px "IBM Plex Sans", sans-serif; }
+  .gnode text.sub { fill: var(--muted); font: 400 11px var(--mono); }
+  .gnode.on rect { stroke-width: 2; }
+  .gnode.on.logic rect { stroke: var(--logic); fill: rgba(88,166,255,0.1); }
+  .gnode.on.style rect { stroke: var(--style); fill: rgba(188,140,255,0.1); }
+  .gnode.on.security rect { stroke: var(--security); fill: rgba(255,123,114,0.1); }
+  .gnode.on.orch rect, .gnode.on.pr rect { stroke: var(--orch); fill: rgba(63,185,80,0.1); }
+  .gnode.off { opacity: 0.35; }
+  .graph-cap { color: var(--muted); font-size: 13px; margin-top: 8px; }
+
+  /* Workbench */
+  .bench { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel2); font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .card-h b { color: var(--text); font-family: var(--mono); font-weight: 500; }
+  .pill { font: 600 11px var(--mono); border-radius: 999px; padding: 2px 8px; }
+  .pill.add { background: var(--green-bg); color: var(--green); }
+
+  .diff { font: 13px/1.65 var(--mono); overflow-x: auto; }
+  .dl { display: grid; grid-template-columns: 44px 18px 1fr; min-width: 560px; }
+  .dl .n { color: var(--dim); text-align: right; padding-right: 8px; user-select: none; }
+  .dl .s { color: var(--green); user-select: none; }
+  .dl .t { white-space: pre; color: #c9d1d9; padding-right: 14px; }
+  .dl.add { background: rgba(46,160,67,0.08); }
+  .dl.hit { background: rgba(210,153,34,0.12); }
+  .dl.hit .n { color: var(--warn); }
+  .tk-k { color: #ff7b72; } .tk-s { color: #a5d6ff; } .tk-f { color: #d2a8ff; } .tk-c { color: #8b949e; }
+  .comments { padding: 4px 14px 10px 62px; min-width: 560px; }
+  .cmt { border: 1px solid var(--line); border-left: 3px solid; border-radius: 8px; background: var(--bg); padding: 10px 12px; margin-top: 8px; font-family: "IBM Plex Sans", sans-serif; font-size: 13.5px; animation: pop .35s ease both; }
+  .cmt.logic { border-left-color: var(--logic); } .cmt.style { border-left-color: var(--style); } .cmt.security { border-left-color: var(--security); }
+  .cmt.merged { opacity: 0.55; border-style: dashed; }
+  .cmt.merged .msg { text-decoration: line-through; text-decoration-color: var(--dim); }
+  .cmt-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; font-size: 12px; }
+  .who { font-weight: 600; } .who.logic { color: var(--logic); } .who.style { color: var(--style); } .who.security { color: var(--security); }
+  .sev { font: 600 10.5px var(--mono); text-transform: uppercase; letter-spacing: 0.06em; border-radius: 5px; padding: 1px 6px; }
+  .sev.critical { background: rgba(255,123,114,0.15); color: var(--crit); }
+  .sev.warning { background: rgba(210,153,34,0.15); color: var(--warn); }
+  .sev.suggestion { background: rgba(88,166,255,0.15); color: var(--sugg); }
+  .cat { font: 11.5px var(--mono); color: var(--muted); }
+  .conf { margin-left: auto; font: 11.5px var(--mono); color: var(--dim); }
+  .msg { color: var(--text); } .fix { color: var(--muted); margin-top: 4px; }
+  .fix::before { content: "→ "; color: var(--green); }
+  .mergenote { font: 11.5px var(--mono); color: var(--green); margin-top: 4px; }
+  @keyframes pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+  .side { display: grid; gap: 14px; }
+  .controls { padding: 14px; display: grid; gap: 14px; }
+  .toggles { display: grid; gap: 8px; }
+  .tog { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; cursor: pointer; user-select: none; background: var(--bg); }
+  .tog .l { display: flex; align-items: center; gap: 10px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .tog small { color: var(--muted); font-size: 12px; display: block; line-height: 1.3; }
+  .tog .state { font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
+  .tog input { width: 16px; height: 16px; accent-color: var(--green); flex: none; }
+  .slider label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .slider b { color: var(--text); font-family: var(--mono); font-weight: 500; }
+  input[type=range] { width: 100%; accent-color: var(--green); }
+  .runrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .status { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+  .spin { width: 12px; height: 12px; border: 2px solid var(--line2); border-top-color: var(--green); border-radius: 50%; animation: s .8s linear infinite; flex: none; }
+  @keyframes s { to { transform: rotate(360deg); } }
+
+  .tally { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; border-top: 1px solid var(--line); }
+  .tally div { padding: 12px 6px; border-right: 1px solid var(--line); }
+  .tally div:last-child { border-right: 0; }
+  .tally b { display: block; font: 600 26px var(--mono); }
+  .tally span { font-size: 12px; color: var(--muted); }
+  .tally .c b { color: var(--crit); } .tally .w b { color: var(--warn); } .tally .g b { color: var(--sugg); }
+  .funnel { padding: 12px 14px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .funnel b { color: var(--text); font-family: var(--mono); }
+  .arrow { color: var(--green); }
+
+  /* PR comment */
+  .prc { margin-top: 22px; }
+  .prc .card-h { gap: 10px; justify-content: flex-start; }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, var(--green), #1f6feb); display: grid; place-items: center; color: #fff; font: 700 11px var(--mono); }
+  .md { padding: 18px 22px; font-size: 14.5px; }
+  .md h2 { font-size: 19px; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .md h3 { font-size: 15px; margin: 18px 0 8px; }
+  .md p { margin: 0 0 10px; } .md ul { margin: 0; padding-left: 20px; } .md li { margin: 6px 0; }
+  .md code { background: rgba(110,118,129,0.25); border-radius: 5px; padding: 1px 5px; font-size: 12.5px; }
+  .md blockquote { margin: 4px 0 0; padding: 0 10px; border-left: 3px solid var(--line2); color: var(--muted); }
+  .md hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
+  .md em { color: var(--muted); }
+
+  .honest { margin: 18px 0 0; border: 1px solid var(--line); background: rgba(56,139,253,0.08); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; color: #c9d1d9; }
+  .honest b { color: var(--text); }
+
+  section { padding: 40px 0; }
+  .sec-k { font: 600 12px var(--mono); color: var(--green); letter-spacing: 0.1em; text-transform: uppercase; }
+  h2.sec { font-size: clamp(24px, 3.4vw, 34px); letter-spacing: -0.02em; margin: 8px 0 10px; }
+  .lead { color: var(--muted); max-width: 680px; margin: 0 0 22px; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .fact { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .fact h3 { margin: 0 0 6px; font-size: 16px; } .fact p { margin: 0; color: var(--muted); font-size: 14px; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 44px; color: var(--muted); font-size: 13.5px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  @media (max-width: 920px) {
+    .hero { grid-template-columns: 1fr; padding-top: 44px; }
+    .bench { grid-template-columns: 1fr; }
+    .facts { grid-template-columns: 1fr; }
+    .crumbs { display: none; }
+  }
+  @media (max-width: 560px) { .wrap { padding: 0 14px; } .md { padding: 14px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="wrap">
+    <div class="brand"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/><path d="M8.5 11l1.8 1.8L14 9"/></svg>CodeAgent</div>
+    <div class="crumbs">Enoch-Nemili / <b>codeagent-ai</b></div>
+    <a class="ghbtn" href="https://github.com/Enoch-Nemili/codeagent-ai"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View source</a>
+  </div>
+</div>
+
+<main class="wrap">
+  <header class="hero">
+    <div>
+      <h1>Three AI reviewers. <em>One clean report.</em></h1>
+      <p>CodeAgent reviews GitHub pull requests with specialist agents for logic, style and security, running in parallel on LangGraph. An orchestrator merges their findings, removes duplicates and ranks what matters, then posts one review comment.</p>
+      <div class="cta">
+        <a class="btn go" href="#bench">▶ Watch a review</a>
+        <a class="btn" href="https://github.com/Enoch-Nemili/codeagent-ai">Read the code</a>
+      </div>
+    </div>
+    <div class="term" aria-label="Command line usage">
+      <div class="row"><span class="p">$</span> pip install -e ".[dev]"</div>
+      <div class="row"><span class="p">$</span> codeagent review https://github.com/owner/repo/pull/42 --post</div>
+      <div class="row c"># fetch PR → logic ∥ style ∥ security → orchestrate → comment</div>
+      <div class="row">&nbsp;</div>
+      <div class="row"><span class="p">$</span> codeagent check-config</div>
+      <div class="row c"># verifies the OpenAI key and GitHub token</div>
+    </div>
+  </header>
+
+  <div class="graph-card" aria-label="Review workflow">
+    <svg viewBox="0 0 980 230" role="img" aria-label="Fan-out to three agents, fan-in to the orchestrator">
+      <path id="e-pr" class="edge" d="M150 115 H220"/>
+      <path id="e-l1" class="edge" d="M340 115 C380 115 380 40 420 40"/>
+      <path id="e-s1" class="edge" d="M340 115 H420"/>
+      <path id="e-x1" class="edge" d="M340 115 C380 115 380 190 420 190"/>
+      <path id="e-l2" class="edge" d="M580 40 C620 40 620 115 660 115"/>
+      <path id="e-s2" class="edge" d="M580 115 H660"/>
+      <path id="e-x2" class="edge" d="M580 190 C620 190 620 115 660 115"/>
+      <path id="e-out" class="edge" d="M820 115 H860"/>
+      <g class="gnode pr" id="g-pr"><rect x="20" y="85" width="130" height="60" rx="10"/><text x="85" y="112" text-anchor="middle">Pull request</text><text class="sub" x="85" y="130" text-anchor="middle">diff + files</text></g>
+      <g class="gnode pr" id="g-fetch"><rect x="220" y="85" width="120" height="60" rx="10"/><text x="280" y="112" text-anchor="middle">fetch_pr</text><text class="sub" x="280" y="130" text-anchor="middle">GitHub API</text></g>
+      <g class="gnode logic" id="g-logic"><rect x="420" y="12" width="160" height="56" rx="10"/><text x="500" y="37" text-anchor="middle">Logic agent</text><text class="sub" x="500" y="55" text-anchor="middle" id="gs-logic">bugs · edge cases</text></g>
+      <g class="gnode style" id="g-style"><rect x="420" y="87" width="160" height="56" rx="10"/><text x="500" y="112" text-anchor="middle">Style agent</text><text class="sub" x="500" y="130" text-anchor="middle" id="gs-style">naming · idioms</text></g>
+      <g class="gnode security" id="g-security"><rect x="420" y="162" width="160" height="56" rx="10"/><text x="500" y="187" text-anchor="middle">Security agent</text><text class="sub" x="500" y="205" text-anchor="middle" id="gs-security">SQLi · secrets</text></g>
+      <g class="gnode orch" id="g-orch"><rect x="660" y="85" width="160" height="60" rx="10"/><text x="740" y="112" text-anchor="middle">Orchestrator</text><text class="sub" x="740" y="130" text-anchor="middle" id="gs-orch">dedupe · rank</text></g>
+      <g class="gnode orch" id="g-out"><rect x="860" y="85" width="100" height="60" rx="10"/><text x="910" y="112" text-anchor="middle">Report</text><text class="sub" x="910" y="130" text-anchor="middle">PR comment</text></g>
+    </svg>
+    <div class="graph-cap">The LangGraph workflow: one fetch, three agents in parallel (fan-out), one orchestrator (fan-in). Lines animate while each stage runs.</div>
+  </div>
+
+  <div id="bench" class="bench">
+    <div class="card">
+      <div class="card-h"><span><b>app/auth.py</b> · sample pull request</span><span class="pill add">+26 lines</span></div>
+      <div class="diff" id="diff"></div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <div class="card-h"><span>Review settings</span><span class="status" id="status"><span class="spin"></span><span id="statusText">Loading Python…</span></span></div>
+        <div class="controls">
+          <div class="toggles" id="toggles"></div>
+          <div class="slider">
+            <label for="conf">Hide findings below this confidence <b id="confv">0.50</b></label>
+            <input type="range" id="conf" min="0.5" max="0.95" step="0.05" value="0.5">
+          </div>
+          <div class="runrow">
+            <button class="btn go" id="run" disabled>▶ Run review</button>
+            <button class="btn" id="instant" disabled title="Show the result without the animation">Skip animation</button>
+          </div>
+        </div>
+        <div class="tally"><div class="c"><b id="tc">–</b><span>critical</span></div><div class="w"><b id="tw">–</b><span>warnings</span></div><div class="g"><b id="tg">–</b><span>suggestions</span></div></div>
+        <div class="funnel" id="funnel">Run the review to see the orchestrator at work.</div>
+      </div>
+      <div class="honest"><b>What runs live here:</b> the orchestrator, the project's real <code>build_report()</code>, de-duplication and ranking code, executed by Python in your browser. The agents' findings are <b>illustrative</b> examples written in the exact schema the LLM agents return, for the project's test diff. A real run needs an OpenAI key.</div>
+    </div>
+  </div>
+
+  <div class="card prc" id="prc" hidden>
+    <div class="card-h"><span class="avatar">CA</span><b style="font-family:inherit">codeagent</b> <span>commented on this pull request</span></div>
+    <div class="md" id="md"></div>
+  </div>
+
+  <section>
+    <div class="sec-k">Design</div>
+    <h2 class="sec">Why split the review across agents?</h2>
+    <p class="lead">One prompt that does everything tends to fixate on one kind of issue. Narrow prompts are easier to test, and each agent can be tuned or swapped on its own.</p>
+    <div class="facts">
+      <div class="fact"><h3>Narrow prompts</h3><p>Each agent is told to stay in its lane: the security agent ignores style, the style agent ignores bugs. Findings come back as typed JSON validated by Pydantic.</p></div>
+      <div class="fact"><h3>Parallel by default</h3><p>LangGraph runs the three agents at the same time and merges their outputs with a reducer, so review time is the slowest agent, not the sum.</p></div>
+      <div class="fact"><h3>Deterministic merge</h3><p>When two agents flag the same line and category, the orchestrator keeps the higher severity, then the higher confidence. Different categories on one line are both kept.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><span>Built by Enoch Nemili · Python, LangGraph, Pydantic, OpenAI, GitHub API</span><span><a href="https://github.com/Enoch-Nemili/codeagent-ai">github.com/Enoch-Nemili/codeagent-ai</a> · <a href="https://enoch-nemili.github.io/">Portfolio</a></span></div></footer>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+const SRC = new URLSearchParams(location.search).get('src') || 'https://raw.githubusercontent.com/Enoch-Nemili/codeagent-ai/main/';
+const FILES = ['codeagent/__init__.py', 'codeagent/models/__init__.py', 'codeagent/models/findings.py', 'codeagent/models/state.py', 'codeagent/agents/__init__.py', 'codeagent/agents/orchestrator.py'];
+const GLUE = `
+import sys, json
+sys.path.insert(0, '/home/pyodide')
+from codeagent.agents.orchestrator import build_report
+from codeagent.models.findings import Finding
+
+def review(payload):
+    d = json.loads(payload)
+    mk = lambda xs: [Finding(**x) for x in xs]
+    r = build_report(pr_url="https://github.com/owner/repo/pull/42", pr_title="Add login and file helpers",
+                     logic_findings=mk(d["logic"]), style_findings=mk(d["style"]), security_findings=mk(d["security"]))
+    return json.dumps({"report": json.loads(r.model_dump_json()), "markdown": r.format_markdown()})
+`;
+
+const CODE = [
+  'import sqlite3', 'import os', 'import pickle', '', 'DB_PASSWORD = "admin123"', 'API_KEY = "sk-secret-key-12345"', '',
+  'def login(username, password):', '    conn = sqlite3.connect("users.db")',
+  `    query = "SELECT * FROM users WHERE username='" + username + "' AND password='" + password + "'"`,
+  '    result = conn.execute(query)', '    user = result.fetchone()', '    return user', '',
+  'def get_users(data):', '    users = pickle.loads(data)', '    return users', '',
+  'def get_items(items, index):', '    return items[index]', '',
+  'def process_file(filename):', '    path = "/data/" + filename', '    f = open(path, "r")', '    content = f.read()', '    return content',
+];
+
+const F = (agent, line, severity, category, confidence, message, suggestion) => ({ file: 'app/auth.py', line, severity, category, agent, confidence, message, suggestion });
+const FINDINGS = {
+  security: [
+    F('security', 10, 'critical', 'sql-injection', 0.97, 'The query is built by concatenating username and password, so input like \' OR 1=1 -- bypasses login.', 'Use a parameterized query: conn.execute("SELECT * FROM users WHERE username=? AND password=?", (username, password)).'),
+    F('security', 5, 'critical', 'hardcoded-secret', 0.95, 'Database password is hardcoded in source and will be exposed in version control.', 'Load it from an environment variable or a secrets manager.'),
+    F('security', 6, 'critical', 'hardcoded-secret', 0.95, 'API key is hardcoded in source.', 'Move it to an environment variable and rotate the leaked key.'),
+    F('security', 16, 'critical', 'insecure-deserialization', 0.92, 'pickle.loads on untrusted data can execute arbitrary code.', 'Use json.loads with schema validation instead of pickle.'),
+    F('security', 23, 'warning', 'path-traversal', 0.88, 'filename is joined into a path unchecked, so "../etc/passwd" escapes /data/.', 'Resolve the path and verify it stays inside /data/ before opening.'),
+  ],
+  logic: [
+    F('logic', 20, 'warning', 'edge-case', 0.74, 'No bounds check: an out-of-range index raises IndexError.', 'Validate 0 <= index < len(items) or return a default.'),
+    F('logic', 24, 'warning', 'bug', 0.81, 'The file is opened but never closed, leaking a file handle on every call.', 'Use "with open(path) as f:" so it is always closed.'),
+    F('logic', 9, 'warning', 'bug', 0.70, 'The database connection is never closed.', 'Use a context manager or call conn.close() in a finally block.'),
+    F('logic', 23, 'warning', 'path-traversal', 0.62, 'User-controlled filename can point outside the data directory.', 'Sanitize the filename before building the path.'),
+  ],
+  style: [
+    F('style', 2, 'suggestion', 'best-practice', 0.90, 'os is imported but never used.', 'Remove the unused import.'),
+    F('style', 24, 'suggestion', 'best-practice', 0.77, 'Manual open/read is less idiomatic than a context manager.', 'Prefer: with open(path) as f: return f.read()'),
+    F('style', 8, 'suggestion', 'readability', 0.55, 'login returns a raw row or None with no type hints, so callers must guess.', 'Add type hints and return a clear User object or None.'),
+    F('style', 5, 'suggestion', 'hardcoded-secret', 0.60, 'Constant holds a credential; configuration belongs outside code.', 'Read configuration from the environment.'),
+  ],
+};
+const AGENTS = [
+  { id: 'logic', name: 'Logic agent', desc: 'bugs, edge cases, error handling', color: 'var(--logic)' },
+  { id: 'style', name: 'Style agent', desc: 'naming, idioms, readability', color: 'var(--style)' },
+  { id: 'security', name: 'Security agent', desc: 'injection, secrets, unsafe I/O', color: 'var(--security)' },
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+let reviewFn = null, runToken = 0;
+
+function hl(line) {
+  let s = esc(line);
+  s = s.replace(/(&quot;.*?&quot;)/g, '<span class="tk-s">$1</span>');
+  s = s.replace(/\b(import|def|return)\b/g, '<span class="tk-k">$1</span>');
+  s = s.replace(/\b(login|get_users|get_items|process_file)\b(?=\()/g, '<span class="tk-f">$1</span>');
+  return s;
+}
+
+function renderDiff(shown = {}, merged = {}) {
+  const box = $('diff'); box.replaceChildren();
+  CODE.forEach((t, i) => {
+    const n = i + 1;
+    const row = document.createElement('div');
+    const has = (shown[n] || []).length || (merged[n] || []).length;
+    row.className = 'dl add' + (has ? ' hit' : '');
+    row.innerHTML = `<span class="n">${n}</span><span class="s">+</span><span class="t">${hl(t) || ' '}</span>`;
+    box.appendChild(row);
+    const list = [...(shown[n] || []).map(f => [f, false]), ...(merged[n] || []).map(f => [f, true])];
+    if (list.length) {
+      const c = document.createElement('div'); c.className = 'comments';
+      for (const [f, isMerged] of list) {
+        const el = document.createElement('div');
+        el.className = `cmt ${f.agent}${isMerged ? ' merged' : ''}`;
+        el.innerHTML = `<div class="cmt-h"><span class="who ${f.agent}">${f.agent} agent</span><span class="sev ${f.severity}">${f.severity}</span><span class="cat">${f.category}</span><span class="conf">conf ${f.confidence.toFixed(2)}</span></div>` +
+          `<div class="msg">${esc(f.message)}</div><div class="fix">${esc(f.suggestion)}</div>` +
+          (isMerged ? `<div class="mergenote">merged by orchestrator: duplicate of a ${esc(f._keptBy)} finding on this line</div>` : '');
+        c.appendChild(el);
+      }
+      box.appendChild(c);
+    }
+  });
+}
+
+function renderToggles() {
+  const box = $('toggles');
+  for (const a of AGENTS) {
+    const l = document.createElement('label'); l.className = 'tog';
+    l.innerHTML = `<span class="l"><input type="checkbox" checked data-agent="${a.id}"><span class="dot" style="background:${a.color}"></span><span>${a.name}<small>${a.desc}</small></span></span><span class="state" id="st-${a.id}">idle</span>`;
+    box.appendChild(l);
+  }
+  box.addEventListener('change', () => { if (reviewFn) run(true); });
+}
+
+const enabled = () => AGENTS.filter(a => document.querySelector(`input[data-agent="${a.id}"]`).checked).map(a => a.id);
+const minConf = () => parseFloat($('conf').value);
+const key = f => `${f.line}|${f.category}|${f.agent}|${f.message}`;
+
+function setGraph(state) {
+  const on = (id, v) => $(id).classList.toggle('on', v);
+  const flow = (id, cls, v) => { const e = $(id); e.classList.toggle('flow', v); e.classList.toggle(cls, v); };
+  for (const a of AGENTS) $('g-' + a.id).classList.toggle('off', !enabled().includes(a.id));
+  on('g-pr', state.pr); on('g-fetch', state.pr); flow('e-pr', 'orch', !!state.fetching);
+  const ed = { logic: ['e-l1', 'e-l2'], style: ['e-s1', 'e-s2'], security: ['e-x1', 'e-x2'] };
+  for (const a of AGENTS) {
+    on('g-' + a.id, !!state[a.id]);
+    flow(ed[a.id][0], a.id, state[a.id] === 'run');
+    flow(ed[a.id][1], a.id, state.orch === 'run' && enabled().includes(a.id));
+  }
+  on('g-orch', !!state.orch); on('g-out', !!state.out); flow('e-out', 'orch', state.out === 'run');
+}
+
+async function run(instant = false) {
+  if (!reviewFn) return;
+  const token = ++runToken;
+  const ag = enabled(), mc = minConf();
+  const input = { logic: [], style: [], security: [] };
+  for (const a of ag) input[a] = FINDINGS[a].filter(f => f.confidence >= mc);
+  const raw = [...input.logic, ...input.style, ...input.security];
+  const { report, markdown } = JSON.parse(reviewFn(JSON.stringify(input)));
+  const keptKeys = new Set(report.findings.map(key));
+  const mergedList = raw.filter(f => !keptKeys.has(key(f))).map(f => {
+    const winner = report.findings.find(k => k.line === f.line && k.category === f.category);
+    return { ...f, _keptBy: winner ? winner.agent : 'another' };
+  });
+
+  $('prc').hidden = true;
+  for (const a of AGENTS) $('st-' + a.id).textContent = ag.includes(a.id) ? 'queued' : 'off';
+  $('run').disabled = true;
+
+  if (!instant) {
+    renderDiff();
+    setGraph({ pr: true, fetching: true }); await sleep(600); if (token !== runToken) return;
+    const st = { pr: true };
+    for (const a of ag) { st[a] = 'run'; $('st-' + a).innerHTML = '<span style="color:var(--text)">reviewing…</span>'; }
+    setGraph(st);
+    const shown = {};
+    const order = ag.flatMap(a => input[a].map(f => f)).sort((x, y) => x.confidence < y.confidence ? 1 : -1);
+    const counts = Object.fromEntries(ag.map(a => [a, 0]));
+    for (const f of order) {
+      await sleep(260); if (token !== runToken) return;
+      (shown[f.line] ||= []).push(f); counts[f.agent]++;
+      $('st-' + f.agent).textContent = `${counts[f.agent]} found`;
+      renderDiff(shown);
+    }
+    for (const a of ag) { st[a] = 'done'; $('st-' + a).textContent = `${counts[a]} found`; }
+    st.orch = 'run'; setGraph(st);
+    $('funnel').innerHTML = `<span class="spin"></span> Orchestrator merging <b>${raw.length}</b> findings…`;
+    await sleep(900); if (token !== runToken) return;
+    st.orch = 'done'; st.out = 'run'; setGraph(st);
+    await sleep(500); if (token !== runToken) return;
+    st.out = 'done'; setGraph(st);
+  } else {
+    const st = { pr: true, orch: 'done', out: 'done' };
+    for (const a of ag) st[a] = 'done';
+    setGraph(st);
+    for (const a of AGENTS) $('st-' + a.id).textContent = ag.includes(a.id) ? `${input[a.id].length} found` : 'off';
+  }
+
+  const shown = {}, merged = {};
+  for (const f of report.findings) (shown[f.line] ||= []).push(f);
+  for (const f of mergedList) (merged[f.line] ||= []).push(f);
+  renderDiff(shown, merged);
+  $('tc').textContent = report.critical_count; $('tw').textContent = report.warning_count; $('tg').textContent = report.suggestion_count;
+  $('funnel').innerHTML = `<b>${raw.length}</b> raw findings <span class="arrow">→</span> <b>${mergedList.length}</b> duplicates merged <span class="arrow">→</span> <b>${report.total_findings}</b> in the report, critical first`;
+  $('md').innerHTML = mdToHtml(markdown);
+  $('prc').hidden = false;
+  $('run').disabled = false;
+}
+
+function mdToHtml(md) {
+  const inline = s => esc(s).replace(/\*\*`([^`]+)`\*\*/g, '<b><code>$1</code></b>').replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>').replace(/^\*(.+)\*$/, '<em>$1</em>');
+  const out = []; let inList = false;
+  for (const raw of md.split('\n')) {
+    const line = raw.trimEnd();
+    if (/^- /.test(line)) { if (!inList) { out.push('<ul>'); inList = true; } out.push('<li>' + inline(line.slice(2))); continue; }
+    if (/^\s+> /.test(line)) { out.push('<blockquote>' + inline(line.replace(/^\s+> /, '')) + '</blockquote></li>'); continue; }
+    if (inList && line === '') continue;
+    if (inList) { out.push('</ul>'); inList = false; }
+    if (line.startsWith('## ')) out.push('<h2>' + inline(line.slice(3)) + '</h2>');
+    else if (line.startsWith('### ')) out.push('<h3>' + inline(line.slice(4)) + '</h3>');
+    else if (line === '---') out.push('<hr>');
+    else if (line) out.push('<p>' + inline(line) + '</p>');
+  }
+  if (inList) out.push('</ul>');
+  return out.join('');
+}
+
+async function boot() {
+  try {
+    const py = await loadPyodide();
+    $('statusText').textContent = 'Installing Pydantic…';
+    await py.loadPackage(['pydantic']);
+    $('statusText').textContent = 'Fetching the orchestrator source…';
+    const texts = await Promise.all(FILES.map(async f => { const r = await fetch(SRC + f); if (!r.ok) throw new Error(`could not fetch ${f} (${r.status})`); return [f, await r.text()]; }));
+    for (const [f, t] of texts) { py.FS.mkdirTree('/home/pyodide/' + f.split('/').slice(0, -1).join('/')); py.FS.writeFile('/home/pyodide/' + f, t); }
+    py.runPython(GLUE);
+    reviewFn = py.globals.get('review');
+    $('status').innerHTML = '<span style="color:var(--green)">●</span> Python ready';
+    $('run').disabled = false; $('instant').disabled = false;
+  } catch (err) {
+    $('status').innerHTML = ''; $('status').textContent = 'Could not start: ' + err.message;
+  }
+}
+
+$('run').onclick = () => run(false);
+$('instant').onclick = () => run(true);
+$('conf').oninput = () => { $('confv').textContent = parseFloat($('conf').value).toFixed(2); if (reviewFn) run(true); };
+renderToggles(); renderDiff(); setGraph({});
+boot();
+</script>
+</body>
+</html>

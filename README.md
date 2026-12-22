@@ -9,6 +9,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 [![Release](https://img.shields.io/github/v/release/Enoch-Nemili/codeagent-ai)](https://github.com/Enoch-Nemili/codeagent-ai/releases)
 
+**[▶ Try the live demo](https://enoch-nemili.github.io/codeagent-ai/)**: watch three review agents and the orchestrator work through a pull request; the merge and ranking run the real Python code in your browser.
+
 ## Architecture
 
 CodeAgent uses a **fan-out/fan-in multi-agent architecture** powered by [LangGraph](https://github.com/langchain-ai/langgraph). Three specialist agents review code in parallel, and an orchestrator merges their findings into a single prioritized report.
