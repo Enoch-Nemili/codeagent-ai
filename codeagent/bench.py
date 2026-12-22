@@ -35,6 +35,9 @@ SECURITY_CATEGORIES = {
     Category.INSECURE_DESERIALIZATION,
     Category.PATH_TRAVERSAL,
     Category.DEPENDENCY_RISK,
+    Category.COMMAND_INJECTION,
+    Category.INSECURE_CRYPTO,
+    Category.MISSING_AUTHORIZATION,
 }
 LOGIC_CATEGORIES = {
     Category.BUG,
@@ -43,6 +46,7 @@ LOGIC_CATEGORIES = {
     Category.OFF_BY_ONE,
     Category.RACE_CONDITION,
     Category.TYPE_ERROR,
+    Category.RESOURCE_LEAK,
 }
 
 GENERALIST_PROMPT = """You are a senior software engineer doing code review.
@@ -60,7 +64,7 @@ Respond with a JSON array of findings. Each finding must have exactly these fiel
     "file": "path/to/file.py",
     "line": 42,
     "severity": "critical" | "warning" | "suggestion",
-    "category": "bug" | "edge-case" | "null-reference" | "off-by-one" | "race-condition" | "type-error" | "sql-injection" | "xss" | "hardcoded-secret" | "input-validation" | "insecure-deserialization" | "path-traversal" | "dependency-risk",
+    "category": "bug" | "edge-case" | "null-reference" | "off-by-one" | "race-condition" | "type-error" | "resource-leak" | "sql-injection" | "xss" | "hardcoded-secret" | "input-validation" | "insecure-deserialization" | "path-traversal" | "dependency-risk" | "command-injection" | "insecure-crypto" | "missing-authorization",
     "message": "Clear explanation of the issue",
     "suggestion": "Concrete fix recommendation",
     "confidence": 0.85
@@ -178,6 +182,7 @@ def summarize(results: list[CaseResult]) -> dict[str, Any]:
         for k in ("logic", "security")
     }
     dropped = sum(r.stats.get("invalid", 0) for r in results)
+    remapped = sum(len(r.stats.get("remapped_categories", [])) for r in results)
     rejected: dict[str, int] = {}
     for r in results:
         for c in r.stats.get("rejected_categories", []):
@@ -194,6 +199,7 @@ def summarize(results: list[CaseResult]) -> dict[str, Any]:
         "clean_files_flagged": sum(1 for r in clean if r.false_alarms),
         "clean_files": len(clean),
         "dropped_invalid_findings": dropped,
+        "remapped_categories": remapped,
         "rejected_categories": dict(sorted(rejected.items(), key=lambda kv: -kv[1])),
         "unparseable_responses": sum(r.stats.get("unparseable", 0) for r in results),
         "latency_s_total": round(sum(r.latency_s for r in results), 1),
@@ -262,6 +268,7 @@ def markdown(model: str, summaries: dict[str, dict[str, Any]]) -> str:
         ("False alarms (total)", lambda s: str(s["false_alarms"])),
         ("Clean files flagged", lambda s: f"{s['clean_files_flagged']}/{s['clean_files']}"),
         ("Findings dropped by schema validation", lambda s: str(s["dropped_invalid_findings"])),
+        ("Unknown categories kept under a fallback", lambda s: str(s.get("remapped_categories", 0))),
         ("Model time, all cases", lambda s: f"{s['latency_s_total']} s"),
     ]
     out = [

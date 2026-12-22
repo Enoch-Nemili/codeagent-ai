@@ -26,6 +26,7 @@ class Category(StrEnum):
     OFF_BY_ONE = "off-by-one"
     RACE_CONDITION = "race-condition"
     TYPE_ERROR = "type-error"
+    RESOURCE_LEAK = "resource-leak"
 
     # Style
     NAMING = "naming"
@@ -42,6 +43,9 @@ class Category(StrEnum):
     INSECURE_DESERIALIZATION = "insecure-deserialization"
     PATH_TRAVERSAL = "path-traversal"
     DEPENDENCY_RISK = "dependency-risk"
+    COMMAND_INJECTION = "command-injection"
+    INSECURE_CRYPTO = "insecure-crypto"
+    MISSING_AUTHORIZATION = "missing-authorization"
 
 
 class Finding(BaseModel):

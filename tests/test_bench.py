@@ -171,23 +171,40 @@ def test_production_reviewers_wire_the_real_agents(monkeypatch):
     assert "generalist" not in calls[2][1] and calls[2][1].startswith("You are a senior software engineer doing")
 
 
-def test_parse_findings_records_drops():
+def test_parse_findings_keeps_unknown_categories_and_records_drops():
     from codeagent.agents.base import _parse_findings
 
     stats: dict = {}
+    item = {"file": "a.py", "severity": "critical", "message": "m", "suggestion": "s", "confidence": 0.9}
     text = json.dumps(
         [
-            {"file": "a.py", "line": 1, "severity": "critical", "category": "command-injection",
-             "message": "m", "suggestion": "s", "confidence": 0.9},
-            {"file": "a.py", "line": 2, "severity": "critical", "category": "sql-injection",
-             "message": "m", "suggestion": "s", "confidence": 0.9},
+            {**item, "line": 1, "category": "command-injection"},  # in the schema now
+            {**item, "line": 2, "category": "logic-error"},  # invented: kept as "bug"
+            {**item, "line": 0, "category": "bug"},  # invalid line: dropped
         ]
     )
-    assert len(_parse_findings(text, "security", stats)) == 1
-    assert stats == {"invalid": 1, "rejected_categories": ["command-injection"]}
+    found = _parse_findings(text, "logic", stats)
+    assert [(f.line, f.category.value) for f in found] == [(1, "command-injection"), (2, "bug")]
+    assert stats == {"remapped_categories": ["logic-error"], "invalid": 1, "rejected_categories": ["bug"]}
+    sec = _parse_findings(json.dumps([{**item, "line": 3, "category": "weak-crypto"}]), "security", {})
+    assert sec[0].category.value == "input-validation"
     assert _parse_findings("no json here", "security", stats) == []
     assert _parse_findings(None, "security", stats) == []
     assert stats["unparseable"] == 2
+
+
+def test_every_category_a_prompt_offers_is_in_the_schema():
+    import re
+
+    from codeagent.agents import logic_agent, security_agent, style_agent
+    from codeagent.models.findings import Category
+
+    known = {c.value for c in Category}
+    for mod in (logic_agent, security_agent, style_agent, bench):
+        prompt = getattr(mod, "SYSTEM_PROMPT", None) or bench.GENERALIST_PROMPT
+        line = next(ln for ln in prompt.splitlines() if '"category":' in ln)
+        offered = set(re.findall(r'"([a-z-]+)"', line.split(":", 1)[1]))
+        assert offered <= known, offered - known
 
 
 def test_run_agent_counts_low_confidence_and_cap(monkeypatch):

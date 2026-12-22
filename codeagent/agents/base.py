@@ -10,7 +10,16 @@ from langchain_openai import ChatOpenAI
 from pydantic import SecretStr, ValidationError
 
 from codeagent.config import Config
-from codeagent.models.findings import Finding
+from codeagent.models.findings import Category, Finding
+
+# When a model invents a category outside the schema (e.g. "logic-error"), the finding is
+# kept under the agent's general category instead of being thrown away.
+FALLBACK_CATEGORY = {
+    "logic": Category.BUG,
+    "security": Category.INPUT_VALIDATION,
+    "style": Category.BEST_PRACTICE,
+}
+_KNOWN_CATEGORIES = {c.value for c in Category}
 
 
 def create_llm(config: Config) -> ChatOpenAI:
@@ -130,6 +139,11 @@ def _parse_findings(
             continue
         # Inject the agent name
         item["agent"] = agent_name
+        category = item.get("category")
+        if category not in _KNOWN_CATEGORIES and agent_name in FALLBACK_CATEGORY:
+            remapped = stats.setdefault("remapped_categories", [])
+            remapped.append(str(category))
+            item["category"] = FALLBACK_CATEGORY[agent_name].value
         try:
             findings.append(Finding.model_validate(item))
         except ValidationError:

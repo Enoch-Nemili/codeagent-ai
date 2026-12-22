@@ -29,7 +29,7 @@ Respond with a JSON array of findings. Each finding must have exactly these fiel
     "file": "path/to/file.py",
     "line": 42,
     "severity": "critical" | "warning" | "suggestion",
-    "category": "bug" | "edge-case" | "null-reference" | "off-by-one" | "race-condition" | "type-error",
+    "category": "bug" | "edge-case" | "null-reference" | "off-by-one" | "race-condition" | "type-error" | "resource-leak",
     "message": "Clear explanation of the issue",
     "suggestion": "Concrete fix recommendation",
     "confidence": 0.85
