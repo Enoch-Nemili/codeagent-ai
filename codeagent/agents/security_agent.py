@@ -43,7 +43,12 @@ If you find no issues, respond with an empty array: []
 Do NOT wrap the JSON in markdown code blocks. Return ONLY the JSON array."""
 
 
-def run_security_agent(config: Config, diff: str, file_contents: dict[str, str]) -> list[Finding]:
+def run_security_agent(
+    config: Config,
+    diff: str,
+    file_contents: dict[str, str],
+    stats: dict | None = None,
+) -> list[Finding]:
     """Run the security agent on a PR diff.
 
     Args:
@@ -60,4 +65,5 @@ def run_security_agent(config: Config, diff: str, file_contents: dict[str, str])
         diff=diff,
         file_contents=file_contents,
         agent_name="security",
+        stats=stats,
     )

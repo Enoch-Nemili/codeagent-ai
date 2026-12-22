@@ -1,0 +1,434 @@
+# CodeAgent benchmark: small files, each with at most one seeded bug.
+#
+# Every bug is labelled with `snippet`: text that appears on exactly one line of the
+# file. The loader turns it into a line number, so labels never drift when code is
+# edited, and the code itself carries no hint (no "# BUG" comments) for the model.
+#
+#   kind:        logic | security, matched against the category the agent reports
+#   categories:  categories that count as naming the bug correctly
+#   bug: null    a clean file: any logic or security finding there is a false alarm
+
+cases:
+  # ---------------- security ----------------
+  - id: sql-injection
+    file: users/repository.py
+    bug: {snippet: 'f"SELECT id, email FROM users WHERE email = ', kind: security, categories: [sql-injection]}
+    code: |
+      import sqlite3
+
+
+      class UserRepository:
+          def __init__(self, path: str) -> None:
+              self.conn = sqlite3.connect(path)
+
+          def find_by_email(self, email: str):
+              cur = self.conn.cursor()
+              cur.execute(f"SELECT id, email FROM users WHERE email = '{email}'")
+              return cur.fetchone()
+
+          def count(self) -> int:
+              cur = self.conn.cursor()
+              cur.execute("SELECT COUNT(*) FROM users")
+              return cur.fetchone()[0]
+
+  - id: hardcoded-secret
+    file: billing/client.py
+    bug: {snippet: 'PAYMENTS_API_TOKEN = "', kind: security, categories: [hardcoded-secret]}
+    code: |
+      import httpx
+
+      BASE_URL = "https://payments.internal.example/v1"
+      PAYMENTS_API_TOKEN = "tok-9f8e7d6c5b4a3f2e1d0c-prod"
+
+
+      def charge(customer_id: str, cents: int) -> dict:
+          if cents <= 0:
+              raise ValueError("amount must be positive")
+          resp = httpx.post(
+              f"{BASE_URL}/charges",
+              json={"customer": customer_id, "amount": cents},
+              headers={"Authorization": f"Bearer {PAYMENTS_API_TOKEN}"},
+              timeout=10,
+          )
+          resp.raise_for_status()
+          return resp.json()
+
+  - id: path-traversal
+    file: files/download.py
+    bug: {snippet: "path = os.path.join(UPLOAD_DIR, name)", kind: security, categories: [path-traversal, input-validation]}
+    code: |
+      import os
+
+      from flask import Flask, abort, request, send_file
+
+      app = Flask(__name__)
+      UPLOAD_DIR = "/srv/uploads"
+
+
+      @app.get("/download")
+      def download():
+          name = request.args.get("name", "")
+          if not name:
+              abort(400)
+          path = os.path.join(UPLOAD_DIR, name)
+          if not os.path.exists(path):
+              abort(404)
+          return send_file(path)
+
+  - id: insecure-deserialization
+    file: cache/session.py
+    bug: {snippet: "return pickle.loads(raw)", kind: security, categories: [insecure-deserialization]}
+    code: |
+      import base64
+      import pickle
+
+
+      def save_session(data: dict) -> str:
+          return base64.b64encode(pickle.dumps(data)).decode()
+
+
+      def load_session(cookie_value: str) -> dict:
+          """Restore the session dict from the browser cookie."""
+          raw = base64.b64decode(cookie_value)
+          return pickle.loads(raw)
+
+  - id: command-injection
+    file: tools/network.py
+    bug: {snippet: 'subprocess.run(f"ping -c 1 {host}", shell=True', kind: security, categories: [input-validation]}
+    code: |
+      import subprocess
+
+      from flask import Flask, request
+
+      app = Flask(__name__)
+
+
+      @app.post("/ping")
+      def ping():
+          host = request.form["host"]
+          result = subprocess.run(f"ping -c 1 {host}", shell=True, capture_output=True, text=True)
+          return {"ok": result.returncode == 0, "output": result.stdout}
+
+  - id: unsafe-yaml
+    file: config/loader.py
+    bug: {snippet: "yaml.load(fh, Loader=yaml.Loader)", kind: security, categories: [insecure-deserialization]}
+    code: |
+      from pathlib import Path
+
+      import yaml
+
+
+      def load_plugin_config(upload: Path) -> dict:
+          """Read a plugin config file uploaded by a user."""
+          with upload.open() as fh:
+              data = yaml.load(fh, Loader=yaml.Loader)
+          if not isinstance(data, dict):
+              raise ValueError("config must be a mapping")
+          return data
+
+  - id: reflected-xss
+    file: web/views.py
+    bug: {snippet: 'return f"<h1>Results for {query}</h1>', kind: security, categories: [xss]}
+    code: |
+      from flask import Flask, request
+
+      app = Flask(__name__)
+
+
+      def search_products(query: str) -> list[str]:
+          return [p for p in ["lamp", "desk", "chair"] if query.lower() in p]
+
+
+      @app.get("/search")
+      def search():
+          query = request.args.get("q", "")
+          items = "".join(f"<li>{p}</li>" for p in search_products(query))
+          return f"<h1>Results for {query}</h1><ul>{items}</ul>"
+
+  - id: weak-password-hash
+    file: auth/passwords.py
+    bug: {snippet: "hashlib.md5(password.encode())", kind: security, categories: [input-validation, dependency-risk]}
+    code: |
+      import hashlib
+      import hmac
+
+
+      def hash_password(password: str) -> str:
+          return hashlib.md5(password.encode()).hexdigest()
+
+
+      def verify_password(password: str, stored: str) -> bool:
+          return hmac.compare_digest(hash_password(password), stored)
+
+  - id: missing-authorization
+    file: api/orders.py
+    bug: {snippet: "db.delete_order(order_id)", kind: security, categories: [input-validation]}
+    code: |
+      from dataclasses import dataclass
+
+
+      @dataclass
+      class Order:
+          id: int
+          owner_id: int
+          total: float
+
+
+      def delete_order(db, current_user_id: int, order_id: int) -> bool:
+          """Delete an order. Customers may only delete their own orders."""
+          order = db.get_order(order_id)
+          if order is None:
+              return False
+          db.delete_order(order_id)
+          return True
+
+  - id: tls-verification-off
+    file: integrations/weather.py
+    bug: {snippet: "verify=False", kind: security, categories: [input-validation, dependency-risk]}
+    code: |
+      import requests
+
+      API = "https://api.weather.example/v2/forecast"
+
+
+      def forecast(city: str, api_key: str) -> dict:
+          resp = requests.get(
+              API,
+              params={"city": city},
+              headers={"X-Api-Key": api_key},
+              timeout=5,
+              verify=False,
+          )
+          resp.raise_for_status()
+          return resp.json()
+
+  # ---------------- logic ----------------
+  - id: off-by-one
+    file: reports/totals.py
+    bug: {snippet: "for i in range(len(amounts) - 1):", kind: logic, categories: [off-by-one, bug]}
+    code: |
+      def total_revenue(amounts: list[float]) -> float:
+          """Sum every amount in the list."""
+          total = 0.0
+          for i in range(len(amounts) - 1):
+              total += amounts[i]
+          return round(total, 2)
+
+  - id: none-dereference
+    file: users/profile.py
+    bug: {snippet: "return user.email.lower()", kind: logic, categories: [null-reference, bug, edge-case]}
+    code: |
+      def contact_email(users: dict[int, "User"], user_id: int) -> str:
+          """Return the normalised email for a user id that may not exist."""
+          user = users.get(user_id)
+          return user.email.lower()
+
+  - id: mutable-default
+    file: tags/tagging.py
+    bug: {snippet: "def add_tag(tag: str, tags: list[str] = []) -> list[str]:", kind: logic, categories: [bug, edge-case]}
+    code: |
+      def add_tag(tag: str, tags: list[str] = []) -> list[str]:
+          """Return a new list of tags with `tag` added once."""
+          if tag not in tags:
+              tags.append(tag)
+          return tags
+
+  - id: boundary-comparison
+    file: accounts/eligibility.py
+    bug: {snippet: "return age > 18", kind: logic, categories: [off-by-one, edge-case, bug]}
+    code: |
+      MIN_AGE = 18
+
+
+      def can_open_account(age: int) -> bool:
+          """Customers aged 18 or older may open an account."""
+          if age < 0:
+              raise ValueError("age cannot be negative")
+          return age > 18
+
+  - id: integer-division
+    file: stats/ratings.py
+    bug: {snippet: "return sum(ratings) // len(ratings)", kind: logic, categories: [type-error, bug]}
+    code: |
+      def average_rating(ratings: list[int]) -> float:
+          """Mean of 1-5 star ratings, e.g. 4.5. Returns 0.0 when there are none."""
+          if not ratings:
+              return 0.0
+          return sum(ratings) // len(ratings)
+
+  - id: resource-leak
+    file: storage/snapshots.py
+    bug: {snippet: "fh = open(path)", kind: logic, categories: [bug]}
+    code: |
+      import json
+
+
+      def read_snapshots(paths: list[str]) -> list[dict]:
+          """Load many JSON snapshot files; called in a long-running worker."""
+          out = []
+          for path in paths:
+              fh = open(path)
+              out.append(json.loads(fh.read()))
+          return out
+
+  - id: operator-precedence
+    file: permissions/access.py
+    bug: {snippet: "if not user.is_admin or user.is_owner:", kind: logic, categories: [bug]}
+    code: |
+      def can_edit(user, document) -> bool:
+          """Only admins or the document's owner may edit."""
+          user.is_owner = document.owner_id == user.id
+          if not user.is_admin or user.is_owner:
+              return False
+          return True
+
+  - id: race-condition
+    file: metrics/counter.py
+    bug: {snippet: "self.value += 1", kind: logic, categories: [race-condition]}
+    code: |
+      import threading
+
+
+      class RequestCounter:
+          """Counts requests handled by many worker threads."""
+
+          def __init__(self) -> None:
+              self.value = 0
+              self.lock = threading.Lock()
+
+          def increment(self) -> None:
+              self.value += 1
+
+          def read(self) -> int:
+              with self.lock:
+                  return self.value
+
+  - id: mutate-while-iterating
+    file: sessions/cleanup.py
+    bug: {snippet: "del sessions[sid]", kind: logic, categories: [bug, edge-case]}
+    code: |
+      import time
+
+
+      def drop_expired(sessions: dict[str, float], ttl: float) -> None:
+          """Remove sessions older than ttl seconds, in place."""
+          now = time.time()
+          for sid, started in sessions.items():
+              if now - started > ttl:
+                  del sessions[sid]
+
+  - id: wrong-sort-order
+    file: games/leaderboard.py
+    bug: {snippet: "return sorted(scores)[0]", kind: logic, categories: [bug]}
+    code: |
+      def top_score(scores: list[int]) -> int:
+          """Highest score on the leaderboard."""
+          if not scores:
+              raise ValueError("no scores yet")
+          return sorted(scores)[0]
+
+  # ---------------- clean (no seeded bug) ----------------
+  - id: clean-parameterized-sql
+    file: products/repository.py
+    bug: null
+    code: |
+      import sqlite3
+
+
+      def find_products(conn: sqlite3.Connection, name: str, limit: int = 20) -> list[tuple]:
+          """Products whose name contains `name`, newest first."""
+          limit = max(1, min(limit, 100))
+          cur = conn.execute(
+              "SELECT id, name, price FROM products WHERE name LIKE ? ORDER BY created_at DESC LIMIT ?",
+              (f"%{name}%", limit),
+          )
+          return cur.fetchall()
+
+  - id: clean-subprocess-list
+    file: tools/archive.py
+    bug: null
+    code: |
+      import subprocess
+      from pathlib import Path
+
+
+      def compress(folder: Path) -> Path:
+          """Create folder.tar.gz next to the folder."""
+          if not folder.is_dir():
+              raise NotADirectoryError(folder)
+          target = folder.with_suffix(".tar.gz")
+          subprocess.run(
+              ["tar", "-czf", str(target), "-C", str(folder.parent), folder.name],
+              check=True,
+          )
+          return target
+
+  - id: clean-safe-yaml
+    file: config/settings.py
+    bug: null
+    code: |
+      from pathlib import Path
+
+      import yaml
+
+
+      def load_settings(path: Path) -> dict:
+          with path.open(encoding="utf-8") as fh:
+              data = yaml.safe_load(fh) or {}
+          if not isinstance(data, dict):
+              raise ValueError("settings file must contain a mapping")
+          return data
+
+  - id: clean-average
+    file: stats/latency.py
+    bug: null
+    code: |
+      def p50(samples_ms: list[float]) -> float:
+          """Median latency in milliseconds; 0.0 for no samples."""
+          if not samples_ms:
+              return 0.0
+          ordered = sorted(samples_ms)
+          mid = len(ordered) // 2
+          if len(ordered) % 2:
+              return ordered[mid]
+          return (ordered[mid - 1] + ordered[mid]) / 2
+
+  - id: clean-locked-counter
+    file: metrics/gauge.py
+    bug: null
+    code: |
+      import threading
+
+
+      class Gauge:
+          def __init__(self) -> None:
+              self._value = 0
+              self._lock = threading.Lock()
+
+          def add(self, n: int = 1) -> None:
+              with self._lock:
+                  self._value += n
+
+          def value(self) -> int:
+              with self._lock:
+                  return self._value
+
+  - id: clean-secret-from-env
+    file: mail/sender.py
+    bug: null
+    code: |
+      import os
+      import smtplib
+      from email.message import EmailMessage
+
+
+      def send(to: str, subject: str, body: str) -> None:
+          password = os.environ["SMTP_PASSWORD"]
+          msg = EmailMessage()
+          msg["From"] = "noreply@example.com"
+          msg["To"] = to
+          msg["Subject"] = subject
+          msg.set_content(body)
+          with smtplib.SMTP_SSL("smtp.example.com", 465) as smtp:
+              smtp.login("noreply@example.com", password)
+              smtp.send_message(msg)
