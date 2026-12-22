@@ -33,7 +33,7 @@ Respond with a JSON array of findings. Each finding must have exactly these fiel
     "file": "path/to/file.py",
     "line": 42,
     "severity": "critical" | "warning" | "suggestion",
-    "category": "sql-injection" | "xss" | "hardcoded-secret" | "input-validation" | "insecure-deserialization" | "path-traversal" | "dependency-risk",
+    "category": "sql-injection" | "xss" | "hardcoded-secret" | "input-validation" | "insecure-deserialization" | "path-traversal" | "dependency-risk" | "command-injection" | "insecure-crypto" | "missing-authorization",
     "message": "Clear explanation of the vulnerability",
     "suggestion": "Concrete fix recommendation",
     "confidence": 0.85

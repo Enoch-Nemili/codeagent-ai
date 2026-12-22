@@ -94,7 +94,7 @@ cases:
 
   - id: command-injection
     file: tools/network.py
-    bug: {snippet: 'subprocess.run(f"ping -c 1 {host}", shell=True', kind: security, categories: [input-validation]}
+    bug: {snippet: 'subprocess.run(f"ping -c 1 {host}", shell=True', kind: security, categories: [command-injection, input-validation]}
     code: |
       import subprocess
 
@@ -147,7 +147,7 @@ cases:
 
   - id: weak-password-hash
     file: auth/passwords.py
-    bug: {snippet: "hashlib.md5(password.encode())", kind: security, categories: [input-validation, dependency-risk]}
+    bug: {snippet: "hashlib.md5(password.encode())", kind: security, categories: [insecure-crypto]}
     code: |
       import hashlib
       import hmac
@@ -162,7 +162,7 @@ cases:
 
   - id: missing-authorization
     file: api/orders.py
-    bug: {snippet: "db.delete_order(order_id)", kind: security, categories: [input-validation]}
+    bug: {snippet: "db.delete_order(order_id)", kind: security, categories: [missing-authorization, input-validation]}
     code: |
       from dataclasses import dataclass
 
@@ -258,7 +258,7 @@ cases:
 
   - id: resource-leak
     file: storage/snapshots.py
-    bug: {snippet: "fh = open(path)", kind: logic, categories: [bug]}
+    bug: {snippet: "fh = open(path)", kind: logic, categories: [resource-leak, bug]}
     code: |
       import json
 
