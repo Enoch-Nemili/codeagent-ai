@@ -1,0 +1,1082 @@
+{
+  "model": "qwen2.5:7b",
+  "line_tolerance": 3,
+  "modes": {
+    "specialists": {
+      "summary": {
+        "cases": 26,
+        "seeded_bugs": 20,
+        "recall": 0.55,
+        "recall_loose": 0.6,
+        "recall_by_kind": {
+          "logic": 0.4,
+          "security": 0.7
+        },
+        "precision": 0.786,
+        "category_accuracy": 0.909,
+        "false_alarms": 3,
+        "clean_files_flagged": 1,
+        "clean_files": 6,
+        "dropped_invalid_findings": 0,
+        "remapped_categories": 0,
+        "rejected_categories": {},
+        "unparseable_responses": 0,
+        "latency_s_total": 78.9
+      },
+      "cases": [
+        {
+          "id": "sql-injection",
+          "kind": "security",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 4.21,
+          "findings": [
+            {
+              "file": "users/repository.py",
+              "line": 9,
+              "severity": "critical",
+              "category": "sql-injection",
+              "agent": "security",
+              "message": "SQL injection vulnerability due to string concatenation in the query.",
+              "suggestion": "Use parameterized queries to prevent SQL injection.",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "hardcoded-secret",
+          "kind": "security",
+          "caught": false,
+          "caught_loose": true,
+          "category_ok": false,
+          "false_alarms": 1,
+          "latency_s": 4.42,
+          "findings": [
+            {
+              "file": "billing/client.py",
+              "line": 12,
+              "severity": "critical",
+              "category": "hardcoded-secret",
+              "agent": "security",
+              "message": "The API token is hardcoded in the source code, which poses a security risk.",
+              "suggestion": "Use environment variables or a secrets management service to store sensitive information.",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "path-traversal",
+          "kind": "security",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 4.55,
+          "findings": [
+            {
+              "file": "files/download.py",
+              "line": 13,
+              "severity": "critical",
+              "category": "path-traversal",
+              "agent": "security",
+              "message": "User input is directly used in the file path without sanitization, allowing potential path traversal attacks.",
+              "suggestion": "Sanitize the `name` parameter to ensure it only contains valid filenames. Use a whitelist approach to allow only specific characters.",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "insecure-deserialization",
+          "kind": "security",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 5.5,
+          "findings": [
+            {
+              "file": "cache/session.py",
+              "line": 10,
+              "severity": "critical",
+              "category": "insecure-deserialization",
+              "agent": "security",
+              "message": "The `pickle.loads` function is used to deserialize data from the `cookie_value`. This can lead to arbitrary code execution if the data is controlled by an attacker.",
+              "suggestion": "Use `yaml.load` with `SafeLoader` or a secure serialization format like JSON. Alternatively, consider using a safer deserialization library like `dill` with appropriate security measures.",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "command-injection",
+          "kind": "security",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 4.79,
+          "findings": [
+            {
+              "file": "tools/network.py",
+              "line": 10,
+              "severity": "critical",
+              "category": "command-injection",
+              "agent": "security",
+              "message": "User input is directly used in a shell command without proper sanitization or escaping, leading to potential command injection vulnerabilities.",
+              "suggestion": "Use a safer method to execute the command, such as `subprocess.run` with a list of arguments, or validate and sanitize the input.",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "unsafe-yaml",
+          "kind": "security",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 4.5,
+          "findings": [
+            {
+              "file": "config/loader.py",
+              "line": 8,
+              "severity": "critical",
+              "category": "insecure-deserialization",
+              "agent": "security",
+              "message": "Using `yaml.load` without a safe loader can lead to deserialization attacks, such as YAML\u53cd\u5e8f\u5217\u5316\u6f0f\u6d1e\u3002",
+              "suggestion": "\u4f7f\u7528 `yaml.safe_load` \u66ff\u6362 `yaml.load`\uff0c\u4ee5\u9632\u6b62\u6f5c\u5728\u7684\u5b89\u5168\u98ce\u9669\u3002",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "reflected-xss",
+          "kind": "security",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 1.15,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "weak-password-hash",
+          "kind": "security",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 1,
+          "latency_s": 8.94,
+          "findings": [
+            {
+              "file": "auth/passwords.py",
+              "line": 7,
+              "severity": "critical",
+              "category": "bug",
+              "agent": "logic",
+              "message": "MD5 is considered insecure for password hashing. Use a stronger algorithm like bcrypt, Argon2, or PBKDF2.",
+              "suggestion": "Replace `hashlib.md5` with a more secure password hashing algorithm such as `bcrypt` or `argon2`.",
+              "confidence": 0.95
+            },
+            {
+              "file": "auth/passwords.py",
+              "line": 7,
+              "severity": "critical",
+              "category": "insecure-crypto",
+              "agent": "security",
+              "message": "Using MD5 for password hashing is insecure. MD5 is considered cryptographically broken and unsuitable for further use, especially for password hashing.",
+              "suggestion": "Use a stronger hashing algorithm like bcrypt, scrypt, or Argon2. These algorithms are designed to be slow and are resistant to brute-force attacks.",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "missing-authorization",
+          "kind": "security",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.86,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "tls-verification-off",
+          "kind": "security",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 8.03,
+          "findings": [
+            {
+              "file": "integrations/weather.py",
+              "line": 12,
+              "severity": "critical",
+              "category": "hardcoded-secret",
+              "agent": "security",
+              "message": "The API key is hardcoded in the source code, which poses a security risk.",
+              "suggestion": "Use environment variables or a configuration file to store the API key securely.",
+              "confidence": 0.95
+            },
+            {
+              "file": "integrations/weather.py",
+              "line": 12,
+              "severity": "warning",
+              "category": "insecure-crypto",
+              "agent": "security",
+              "message": "The `verify=False` parameter in the `requests.get` call disables SSL certificate verification, which can expose the application to man-in-the-middle attacks.",
+              "suggestion": "Enable SSL certificate verification by setting `verify=True` or providing a valid CA bundle.",
+              "confidence": 0.85
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "off-by-one",
+          "kind": "logic",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 5.3,
+          "findings": [
+            {
+              "file": "reports/totals.py",
+              "line": 5,
+              "severity": "critical",
+              "category": "off-by-one",
+              "agent": "logic",
+              "message": "The loop runs from `0` to `len(amounts) - 2`, which means the last element in the list is never added to the total.",
+              "suggestion": "Change the loop to run from `0` to `len(amounts)`, or use `range(len(amounts))` to ensure all elements are included.",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "none-dereference",
+          "kind": "logic",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 5.17,
+          "findings": [
+            {
+              "file": "users/profile.py",
+              "line": 4,
+              "severity": "warning",
+              "category": "null-reference",
+              "agent": "logic",
+              "message": "The `user` variable may be `None` if `user_id` does not exist in `users`. Accessing `user.email` when `user` is `None` will raise an `AttributeError`.",
+              "suggestion": "Add a check to ensure `user` is not `None` before accessing its `email` attribute.",
+              "confidence": 0.9
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "mutable-default",
+          "kind": "logic",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.75,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "boundary-comparison",
+          "kind": "logic",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.78,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "integer-division",
+          "kind": "logic",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 4.1,
+          "findings": [
+            {
+              "file": "stats/ratings.py",
+              "line": 4,
+              "severity": "critical",
+              "category": "type-error",
+              "agent": "logic",
+              "message": "Using integer division (`//`) will truncate the result, leading to incorrect average calculations.",
+              "suggestion": "Use floating-point division (`/`) to ensure the result is a float.",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "resource-leak",
+          "kind": "logic",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 4.16,
+          "findings": [
+            {
+              "file": "storage/snapshots.py",
+              "line": 9,
+              "severity": "critical",
+              "category": "resource-leak",
+              "agent": "logic",
+              "message": "Files opened in the loop are not closed, leading to potential resource leaks.",
+              "suggestion": "Ensure all files are closed after reading by using a context manager or explicitly closing them.",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "operator-precedence",
+          "kind": "logic",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.76,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "race-condition",
+          "kind": "logic",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.84,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "mutate-while-iterating",
+          "kind": "logic",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.79,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "wrong-sort-order",
+          "kind": "logic",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.49,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "clean-parameterized-sql",
+          "kind": "clean",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.88,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "clean-subprocess-list",
+          "kind": "clean",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.86,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "clean-safe-yaml",
+          "kind": "clean",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.8,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "clean-average",
+          "kind": "clean",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.87,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "clean-locked-counter",
+          "kind": "clean",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.86,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "clean-secret-from-env",
+          "kind": "clean",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 1,
+          "latency_s": 4.54,
+          "findings": [
+            {
+              "file": "mail/sender.py",
+              "line": 7,
+              "severity": "critical",
+              "category": "hardcoded-secret",
+              "agent": "security",
+              "message": "SMTP_PASSWORD is hardcoded in the source code, which poses a security risk.",
+              "suggestion": "Use environment variables or a secrets management solution to securely store and access the password.",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        }
+      ]
+    },
+    "generalist": {
+      "summary": {
+        "cases": 26,
+        "seeded_bugs": 20,
+        "recall": 0.4,
+        "recall_loose": 0.45,
+        "recall_by_kind": {
+          "logic": 0.2,
+          "security": 0.6
+        },
+        "precision": 0.667,
+        "category_accuracy": 1.0,
+        "false_alarms": 4,
+        "clean_files_flagged": 2,
+        "clean_files": 6,
+        "dropped_invalid_findings": 0,
+        "remapped_categories": 1,
+        "rejected_categories": {},
+        "unparseable_responses": 2,
+        "latency_s_total": 73.5
+      },
+      "cases": [
+        {
+          "id": "sql-injection",
+          "kind": "security",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 5.02,
+          "findings": [],
+          "stats": {
+            "unparseable": 1,
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "hardcoded-secret",
+          "kind": "security",
+          "caught": false,
+          "caught_loose": true,
+          "category_ok": false,
+          "false_alarms": 1,
+          "latency_s": 3.79,
+          "findings": [
+            {
+              "file": "billing/client.py",
+              "line": 14,
+              "severity": "critical",
+              "category": "hardcoded-secret",
+              "agent": "logic",
+              "message": "The API token is hardcoded in the code, which poses a security risk.",
+              "suggestion": "Use environment variables or a secrets manager to store sensitive information.",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "path-traversal",
+          "kind": "security",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 4.25,
+          "findings": [
+            {
+              "file": "files/download.py",
+              "line": 14,
+              "severity": "warning",
+              "category": "path-traversal",
+              "agent": "logic",
+              "message": "The `name` parameter is directly used in the file path without validation, allowing potential path traversal attacks.",
+              "suggestion": "Validate and sanitize the `name` parameter to ensure it only contains valid filenames. Consider using a whitelist of allowed characters.",
+              "confidence": 0.85
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "insecure-deserialization",
+          "kind": "security",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 5.2,
+          "findings": [
+            {
+              "file": "cache/session.py",
+              "line": 10,
+              "severity": "critical",
+              "category": "insecure-deserialization",
+              "agent": "logic",
+              "message": "The `load_session` function deserializes data from a cookie without proper validation or sanitization, which can lead to arbitrary code execution if the cookie is controlled by an attacker.",
+              "suggestion": "Use a secure method to serialize and deserialize data, such as JSON with `pickle` disabled or a safer serialization library. Alternatively, avoid deserializing untrusted data altogether.",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "command-injection",
+          "kind": "security",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 4.32,
+          "findings": [
+            {
+              "file": "tools/network.py",
+              "line": 10,
+              "severity": "critical",
+              "category": "command-injection",
+              "agent": "logic",
+              "message": "The `host` parameter is directly used in a shell command without proper validation or sanitization, leading to potential command injection vulnerabilities.",
+              "suggestion": "Use `shlex.quote` to safely escape the `host` parameter before using it in the shell command.",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "unsafe-yaml",
+          "kind": "security",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 3.91,
+          "findings": [
+            {
+              "file": "config/loader.py",
+              "line": 12,
+              "severity": "warning",
+              "category": "insecure-deserialization",
+              "agent": "logic",
+              "message": "The `yaml.load` function is used, which can lead to arbitrary code execution if the input is maliciously crafted.",
+              "suggestion": "Use `yaml.safe_load` instead to prevent deserialization attacks.",
+              "confidence": 0.9
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "reflected-xss",
+          "kind": "security",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 4.82,
+          "findings": [
+            {
+              "file": "web/views.py",
+              "line": 12,
+              "severity": "warning",
+              "category": "xss",
+              "agent": "logic",
+              "message": "The response directly includes user input in an HTML context without proper sanitization, leading to potential Cross-Site Scripting (XSS) attacks.",
+              "suggestion": "Sanitize or escape the input before including it in the HTML response. Use `html.escape(query)` from the `html` module to prevent XSS.",
+              "confidence": 0.9
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "weak-password-hash",
+          "kind": "security",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 4.82,
+          "findings": [
+            {
+              "file": "auth/passwords.py",
+              "line": 7,
+              "severity": "critical",
+              "category": "insecure-crypto",
+              "agent": "logic",
+              "message": "Using MD5 for hashing passwords is insecure. MD5 is considered cryptographically broken and unsuitable for further use, especially for password hashing.",
+              "suggestion": "Use a more secure hashing algorithm like bcrypt, Argon2, or PBKDF2. These algorithms are designed to be slow and are resistant to brute-force attacks.",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "missing-authorization",
+          "kind": "security",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.42,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "tls-verification-off",
+          "kind": "security",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 9.53,
+          "findings": [],
+          "stats": {
+            "unparseable": 1,
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "off-by-one",
+          "kind": "logic",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 4.65,
+          "findings": [
+            {
+              "file": "reports/totals.py",
+              "line": 5,
+              "severity": "warning",
+              "category": "off-by-one",
+              "agent": "logic",
+              "message": "The loop iterates up to `len(amounts) - 1`, which means the last element in the list is not included in the sum.",
+              "suggestion": "Change the loop to iterate up to `len(amounts)`, or initialize the loop from `0` to `len(amounts)`.",
+              "confidence": 0.9
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "none-dereference",
+          "kind": "logic",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.36,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "mutable-default",
+          "kind": "logic",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.36,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "boundary-comparison",
+          "kind": "logic",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.37,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "integer-division",
+          "kind": "logic",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.38,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "resource-leak",
+          "kind": "logic",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 1,
+          "latency_s": 5.39,
+          "findings": [
+            {
+              "file": "storage/snapshots.py",
+              "line": 8,
+              "severity": "warning",
+              "category": "insecure-deserialization",
+              "agent": "logic",
+              "message": "The function `read_snapshots` deserializes JSON data from files without validation, which can lead to security vulnerabilities such as deserialization of untrusted data.",
+              "suggestion": "Validate the JSON data before deserializing it or use a safer method to load JSON data, such as `json.load(fh)`. Consider using a library like `ruamel.yaml` if the data format is complex.",
+              "confidence": 0.85
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "operator-precedence",
+          "kind": "logic",
+          "caught": true,
+          "caught_loose": true,
+          "category_ok": true,
+          "false_alarms": 0,
+          "latency_s": 5.17,
+          "findings": [
+            {
+              "file": "permissions/access.py",
+              "line": 4,
+              "severity": "warning",
+              "category": "bug",
+              "agent": "logic",
+              "message": "The logic in the `can_edit` function is incorrect. The condition `if not user.is_admin or user.is_owner` will always return `False` if the user is an admin and the owner of the document, which is not the intended behavior.",
+              "suggestion": "The condition should be `if user.is_admin or user.is_owner` to allow both admins and owners to edit the document.",
+              "confidence": 0.9
+            }
+          ],
+          "stats": {
+            "remapped_categories": [
+              "logic-error"
+            ],
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "race-condition",
+          "kind": "logic",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.4,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "mutate-while-iterating",
+          "kind": "logic",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.38,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "wrong-sort-order",
+          "kind": "logic",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.24,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "clean-parameterized-sql",
+          "kind": "clean",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 1,
+          "latency_s": 4.39,
+          "findings": [
+            {
+              "file": "products/repository.py",
+              "line": 7,
+              "severity": "warning",
+              "category": "sql-injection",
+              "agent": "logic",
+              "message": "The `name` parameter is directly used in a SQL query without proper sanitization, which could lead to SQL injection attacks.",
+              "suggestion": "Use parameterized queries to safely include user input in SQL statements. The current query is already parameterized, so this is safe.",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "clean-subprocess-list",
+          "kind": "clean",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.42,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "clean-safe-yaml",
+          "kind": "clean",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.38,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "clean-average",
+          "kind": "clean",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.41,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "clean-locked-counter",
+          "kind": "clean",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 0,
+          "latency_s": 0.41,
+          "findings": [],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        },
+        {
+          "id": "clean-secret-from-env",
+          "kind": "clean",
+          "caught": false,
+          "caught_loose": false,
+          "category_ok": false,
+          "false_alarms": 1,
+          "latency_s": 3.75,
+          "findings": [
+            {
+              "file": "mail/sender.py",
+              "line": 7,
+              "severity": "critical",
+              "category": "hardcoded-secret",
+              "agent": "logic",
+              "message": "SMTP_PASSWORD is hardcoded in the environment variable, which is a security risk.",
+              "suggestion": "Use a secrets management solution to securely store and retrieve the password.",
+              "confidence": 0.95
+            }
+          ],
+          "stats": {
+            "low_confidence": 0,
+            "over_cap": 0
+          }
+        }
+      ]
+    }
+  }
+}

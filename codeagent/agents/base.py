@@ -35,6 +35,13 @@ def create_llm(config: Config) -> ChatOpenAI:
     )
 
 
+def number_lines(code: str) -> str:
+    """Prefix each line with its 1-based number so the model doesn't have to count."""
+    lines = code.split("\n")
+    width = len(str(len(lines)))
+    return "\n".join(f"{i:>{width}} | {line}" for i, line in enumerate(lines, 1))
+
+
 def run_agent(
     config: Config,
     system_prompt: str,
@@ -61,8 +68,10 @@ def run_agent(
     # Build the context message
     context_parts = [f"## Pull Request Diff\n\n```diff\n{diff}\n```\n"]
     for filename, content in file_contents.items():
+        numbered = number_lines(content[:5000])
         context_parts.append(
-            f"## Full file: {filename}\n\n```\n{content[:5000]}\n```\n"
+            f"## Full file: {filename} (each line starts with its line number; "
+            f"use these numbers in the \"line\" field)\n\n```\n{numbered}\n```\n"
         )
     context = "\n".join(context_parts)
 
