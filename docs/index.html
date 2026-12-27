@@ -8,38 +8,14 @@
 <meta property="og:title" content="CodeAgent — multi-agent AI code review">
 <meta property="og:image" content="https://enoch-nemili.github.io/codeagent-ai/social-preview.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800;900&family=Courier+Prime:wght@400;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/theme.css">
 </head>
 <body>
-<div class="topbar">
-  <div class="wrap">
-    <div class="brand"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/><path d="M8.5 11l1.8 1.8L14 9"/></svg>CodeAgent</div>
-    <div class="crumbs">Enoch-Nemili / <b>codeagent-ai</b></div>
-    <a class="ghbtn" href="https://github.com/Enoch-Nemili/codeagent-ai"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View source</a>
-  </div>
-</div>
-
+<nav class="topnav" aria-label="Page"><a class="me" href="https://enoch-nemili.github.io/">Enoch Das Nemili</a><div><a href="#bench">Watch the real review</a><a class="gh" href="https://github.com/Enoch-Nemili/codeagent-ai">GitHub</a></div></nav>
+<header class="top-hero desk"><div><h1>Three reviewers. One clean report.</h1><p>CodeAgent reads your pull request the way a careful team would. Put a pen down to see what you'd miss without it.</p><div class="pens"><button type="button" data-p="logic" aria-pressed="true" style="--p:#1f4fd0"><svg viewBox="0 0 96 24" aria-hidden="true"><path d="M1 12 17 5h70q8 0 8 7t-8 7H17z" fill="#1f4fd0"/><path d="M1 12 17 5v14z" fill="#f0d9a8"/><path d="M1 12 7 9.4v5.2z" fill="#1f4fd0"/><path d="M74 5h4v14h-4z" fill="#fff" opacity=".6"/></svg><span>Logic<small>Will it break?</small></span></button><button type="button" data-p="style" aria-pressed="true" style="--p:#11713c"><svg viewBox="0 0 96 24" aria-hidden="true"><path d="M1 12 17 5h70q8 0 8 7t-8 7H17z" fill="#11713c"/><path d="M1 12 17 5v14z" fill="#f0d9a8"/><path d="M1 12 7 9.4v5.2z" fill="#11713c"/><path d="M74 5h4v14h-4z" fill="#fff" opacity=".6"/></svg><span>Style<small>Is it easy to read?</small></span></button><button type="button" data-p="security" aria-pressed="true" style="--p:#d0252c"><svg viewBox="0 0 96 24" aria-hidden="true"><path d="M1 12 17 5h70q8 0 8 7t-8 7H17z" fill="#d0252c"/><path d="M1 12 17 5v14z" fill="#f0d9a8"/><path d="M1 12 7 9.4v5.2z" fill="#d0252c"/><path d="M74 5h4v14h-4z" fill="#fff" opacity=".6"/></svg><span>Security<small>Can someone abuse it?</small></span></button></div><p id="pen-say" aria-live="polite" style="color:var(--text);font-weight:700;min-height:1.6em"></p><button type="button" class="go" id="mark-again">Review it again</button></div><div class="fanfold"><ol aria-label="Example code"><li><span>1</span>import sqlite3</li><li><span>2</span>SECRET = "swordfish-88"</li><li><span>3</span> </li><li><span>4</span>def GetUser(name):</li><li><span>5</span>    db = sqlite3.connect("app.db")</li><li><span>6</span>    q = "SELECT * FROM users WHERE name='" + name + "'"</li><li><span>7</span>    rows = db.execute(q).fetchall()</li><li><span>8</span>    # newest first</li><li><span>9</span>    return rows[0]</li><li><span>10</span> </li><li><span>11</span>def load(path):</li><li><span>12</span>    if path == None: return ""</li><li><span>13</span>    try: return open(path).read()</li><li><span>14</span>    except: return ""</li><li><span>15</span> </li><li><span>16</span> </li></ol><svg class="ink" aria-hidden="true"></svg></div></header>
 <main class="wrap">
-  <header class="hero">
-    <div>
-      <h1>Three AI reviewers. <em>One clean report.</em></h1>
-      <p>CodeAgent reviews GitHub pull requests with specialist agents for logic, style and security, running in parallel on LangGraph. An orchestrator merges their findings, removes duplicates and ranks what matters, then posts one review comment.</p>
-      <div class="cta">
-        <a class="btn go" href="#bench">▶ Watch a review</a>
-        <a class="btn" href="https://github.com/Enoch-Nemili/codeagent-ai">Read the code</a>
-      </div>
-    </div>
-    <div class="term" aria-label="Command line usage">
-      <div class="row"><span class="p">$</span> pip install -e ".[dev]"</div>
-      <div class="row"><span class="p">$</span> codeagent review https://github.com/owner/repo/pull/42 --post</div>
-      <div class="row c"># fetch PR → logic ∥ style ∥ security → orchestrate → comment</div>
-      <div class="row">&nbsp;</div>
-      <div class="row"><span class="p">$</span> codeagent check-config</div>
-      <div class="row c"># verifies the OpenAI key and GitHub token</div>
-    </div>
-  </header>
-
   <div class="graph-card" aria-label="Review workflow">
     <svg viewBox="0 0 980 230" role="img" aria-label="Fan-out to three agents, fan-in to the orchestrator">
       <path id="e-pr" class="edge" d="M150 115 H220"/>
@@ -109,6 +85,7 @@
 
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/hero.js"></script>
 <script src="https://enoch-nemili.github.io/projects.js" defer></script>
 </body>
 </html>
