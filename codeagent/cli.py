@@ -19,7 +19,7 @@ console = Console()
 
 
 @click.group()
-@click.version_option(version="0.1.0", prog_name="codeagent")
+@click.version_option(version="0.2.0", prog_name="codeagent")
 def main() -> None:
     """CodeAgent — AI-powered multi-agent code review."""
     pass
