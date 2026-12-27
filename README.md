@@ -1,6 +1,15 @@
-![CodeAgent](docs/social-preview.png)
+<!-- top -->
+<a href="https://enoch-nemili.github.io/codeagent-ai/"><img src="docs/social-preview.png" alt="CodeAgent" width="100%"></a>
 
-# 🔍 CodeAgent
+# CodeAgent
+
+A team of AI reviewers that checks GitHub pull requests for bugs, style and security problems.
+
+**Result:** bugs caught rose from 50% to 75% after testing exposed two flaws in the pipeline.
+
+**[Open the website](https://enoch-nemili.github.io/codeagent-ai/)** · [All my projects](https://enoch-nemili.github.io/)
+
+---
 
 **Multi-agent AI code review system** that analyzes GitHub pull requests using specialized AI agents for logic bugs, style issues, and security vulnerabilities.
 
