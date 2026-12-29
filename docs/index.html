@@ -11,11 +11,23 @@
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800;900&family=Courier+Prime:wght@400;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="stylesheet" href="assets/theme.css">
+<link rel="canonical" href="https://enoch-nemili.github.io/codeagent-ai/">
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<meta name="theme-color" content="#fffdf6">
+<meta name="author" content="Enoch Das Nemili">
+<meta property="og:description" content="Watch three AI review agents and an orchestrator review a pull request. The merge, de-duplication and ranking run the project&#x27;s real Python code in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://enoch-nemili.github.io/codeagent-ai/">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "CodeAgent", "url": "https://enoch-nemili.github.io/codeagent-ai/", "codeRepository": "https://github.com/Enoch-Nemili/codeagent-ai", "author": {"@type": "Person", "name": "Enoch Das Nemili", "url": "https://enoch-nemili.github.io/"}, "description": "Watch three AI review agents and an orchestrator review a pull request. The merge, de-duplication and ranking run the project's real Python code in your browser."}</script>
+<link rel="stylesheet" href="assets/access.css">
 </head>
 <body>
+<a class="skip-link" href="#content">Skip to the content</a>
+<noscript><p class="needs-js">The interactive parts of this page need JavaScript turned on.</p></noscript>
 <nav class="topnav" aria-label="Page"><a class="me" href="https://enoch-nemili.github.io/">Enoch Das Nemili</a><div><a href="#bench">Watch the real review</a><a class="gh" href="https://github.com/Enoch-Nemili/codeagent-ai">GitHub</a></div></nav>
 <header class="top-hero desk"><div><h1>Three reviewers. One clean report.</h1><p>CodeAgent reads your pull request the way a careful team would. Put a pen down to see what you'd miss without it.</p><div class="pens"><button type="button" data-p="logic" aria-pressed="true" style="--p:#1f4fd0"><svg viewBox="0 0 96 24" aria-hidden="true"><path d="M1 12 17 5h70q8 0 8 7t-8 7H17z" fill="#1f4fd0"/><path d="M1 12 17 5v14z" fill="#f0d9a8"/><path d="M1 12 7 9.4v5.2z" fill="#1f4fd0"/><path d="M74 5h4v14h-4z" fill="#fff" opacity=".6"/></svg><span>Logic<small>Will it break?</small></span></button><button type="button" data-p="style" aria-pressed="true" style="--p:#11713c"><svg viewBox="0 0 96 24" aria-hidden="true"><path d="M1 12 17 5h70q8 0 8 7t-8 7H17z" fill="#11713c"/><path d="M1 12 17 5v14z" fill="#f0d9a8"/><path d="M1 12 7 9.4v5.2z" fill="#11713c"/><path d="M74 5h4v14h-4z" fill="#fff" opacity=".6"/></svg><span>Style<small>Is it easy to read?</small></span></button><button type="button" data-p="security" aria-pressed="true" style="--p:#d0252c"><svg viewBox="0 0 96 24" aria-hidden="true"><path d="M1 12 17 5h70q8 0 8 7t-8 7H17z" fill="#d0252c"/><path d="M1 12 17 5v14z" fill="#f0d9a8"/><path d="M1 12 7 9.4v5.2z" fill="#d0252c"/><path d="M74 5h4v14h-4z" fill="#fff" opacity=".6"/></svg><span>Security<small>Can someone abuse it?</small></span></button></div><p id="pen-say" aria-live="polite" style="color:var(--text);font-weight:700;min-height:1.6em"></p><button type="button" class="go" id="mark-again">Review it again</button></div><div class="fanfold"><ol aria-label="Example code"><li><span>1</span>import sqlite3</li><li><span>2</span>SECRET = "swordfish-88"</li><li><span>3</span> </li><li><span>4</span>def GetUser(name):</li><li><span>5</span>    db = sqlite3.connect("app.db")</li><li><span>6</span>    q = "SELECT * FROM users WHERE name='" + name + "'"</li><li><span>7</span>    rows = db.execute(q).fetchall()</li><li><span>8</span>    # newest first</li><li><span>9</span>    return rows[0]</li><li><span>10</span> </li><li><span>11</span>def load(path):</li><li><span>12</span>    if path == None: return ""</li><li><span>13</span>    try: return open(path).read()</li><li><span>14</span>    except: return ""</li><li><span>15</span> </li><li><span>16</span> </li></ol><svg class="ink" aria-hidden="true"></svg></div></header>
-<main class="wrap">
+<main id="content" tabindex="-1" class="wrap">
   <div class="graph-card" aria-label="Review workflow">
     <svg viewBox="0 0 980 230" role="img" aria-label="Fan-out to three agents, fan-in to the orchestrator">
       <path id="e-pr" class="edge" d="M150 115 H220"/>
